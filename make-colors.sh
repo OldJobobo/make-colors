@@ -48,6 +48,14 @@ get_first() {
   return 0
 }
 
+filter_hex_color() {
+  case "$1" in
+    \#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f])
+      echo "$1"
+      ;;
+  esac
+}
+
 get_toml_value() {
   file="$1"
   section="$2"
@@ -221,7 +229,7 @@ process_theme() {
     fi
   fi
 
-  if [ -f "$theme_path/colors.toml" ]; then
+  if [ -e "$theme_path/colors.toml" ] || [ -L "$theme_path/colors.toml" ]; then
     log_skip "colors.toml already exists in $theme_path"
     return 0
   fi
@@ -261,12 +269,17 @@ process_theme() {
       "$(get_kitty_value "$kitty" "cursor")" \
       "$foreground")
 
+    alacritty_selection_background=$(filter_hex_color \
+      "$(get_toml_value "$alacritty" "colors.selection" "background")")
+    alacritty_selection_foreground=$(filter_hex_color \
+      "$(get_toml_value "$alacritty" "colors.selection" "text")")
+
     selection_background=$(get_first \
-      "$(get_toml_value "$alacritty" "colors.selection" "background")" \
+      "$alacritty_selection_background" \
       "$(get_kitty_value "$kitty" "selection_background")")
 
     selection_foreground=$(get_first \
-      "$(get_toml_value "$alacritty" "colors.selection" "text")" \
+      "$alacritty_selection_foreground" \
       "$(get_kitty_value "$kitty" "selection_foreground")" \
       "$foreground")
   else
